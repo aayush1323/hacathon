@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Track Complaint</title>
+</head>
+<body>
+
+    <h2>Track Your Complaint</h2>
+
+    <form method="POST">
+        <input type="text" name="tracking_id" placeholder="Enter Tracking ID" required>
+        <button type="submit">Track</button>
+    </form>
+
+    {% if result %}
+        <h3>Status: {{ result[6] }}</h3>
+        <p>Department: {{ result[5] }}</p>
+        <p>Category: {{ result[3] }}</p>
+        <p>Urgency: {{ result[4] }}</p>
+    {% elif request.method == "POST" %}
+        <p>Tracking ID not found.</p>
+    {% endif %}
+
+    <br>
+    <a href="/">Back</a>
+
+</body>
+</html>

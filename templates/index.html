@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JanVaani - Civic Intelligence Platform</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+        }
+
+        .navbar {
+            background: #1e3a8a;
+            color: white;
+            padding: 15px 30px;
+            font-size: 20px;
+        }
+
+        .container {
+            width: 60%;
+            margin: 60px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 15px rgba(0,0,0,0.1);
+        }
+
+        textarea {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+        }
+
+        button {
+            background: #1e3a8a;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        button:hover {
+            background: #16307a;
+        }
+
+        .links {
+            margin-top: 20px;
+        }
+
+        .links a {
+            margin-right: 15px;
+            text-decoration: none;
+            color: #1e3a8a;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        JanVaani – AI Civic Monitoring System
+    </div>
+
+    <div class="container">
+        <h2>Submit Your Complaint</h2>
+
+        <form method="POST">
+            <textarea name="complaint" rows="5" placeholder="Describe your issue..." required></textarea>
+            <br><br>
+            <button type="submit">Submit Complaint</button>
+        </form>
+
+        <div class="links">
+            <a href="/track">Track Complaint</a>
+            <a href="/login">Admin Login</a>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f6f9;
+            margin: 0;
+        }
+
+        .navbar {
+            background: #1e3a8a;
+            color: white;
+            padding: 15px 30px;
+            font-size: 20px;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .logout {
+            float: right;
+            color: white;
+            text-decoration: none;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+        }
+
+        th {
+            background: #1e3a8a;
+            color: white;
+        }
+
+        select, button {
+            padding: 5px;
+        }
+
+        .charts {
+            display: flex;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        canvas {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        Admin Dashboard
+        <a href="/logout" class="logout">Logout</a>
+    </div>
+
+    <div class="container">
+
+        <div class="charts">
+            <canvas id="categoryChart" width="400" height="300"></canvas>
+            <canvas id="statusChart" width="400" height="300"></canvas>
+        </div>
+
+        <h3>All Complaints</h3>
+
+        <table>
+            <tr>
+                <th>Tracking ID</th>
+                <th>Complaint</th>
+                <th>Category</th>
+                <th>Urgency</th>
+                <th>Department</th>
+                <th>Status</th>
+                <th>Update</th>
+            </tr>
+
+            {% for row in data %}
+            <tr>
+                <td>{{ row[1] }}</td>
+                <td>{{ row[2] }}</td>
+                <td>{{ row[3] }}</td>
+                <td>{{ row[4] }}</td>
+                <td>{{ row[5] }}</td>
+                <td>{{ row[6] }}</td>
+                <td>
+                    <form action="/update_status/{{ row[1] }}" method="POST">
+                        <select name="status">
+                            <option>Pending</option>
+                            <option>In Progress</option>
+                            <option>Resolved</option>
+                        </select>
+                        <button type="submit">Update</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+
+    </div>
+
+    <script>
+        const categoryData = {{ category_data | tojson | safe }};
+        const statusData = {{ status_data | tojson | safe }};
+
+        const categoryLabels = categoryData.map(item => item[0]);
+        const categoryCounts = categoryData.map(item => item[1]);
+
+        const statusLabels = statusData.map(item => item[0]);
+        const statusCounts = statusData.map(item => item[1]);
+
+        new Chart(document.getElementById('categoryChart'), {
+            type: 'pie',
+            data: {
+                labels: categoryLabels,
+                datasets: [{
+                    data: categoryCounts
+                }]
+            }
+        });
+
+        new Chart(document.getElementById('statusChart'), {
+            type: 'bar',
+            data: {
+                labels: statusLabels,
+                datasets: [{
+                    data: statusCounts
+                }]
+            }
+        });
+    </script>
+
+</body>
+</html>
