@@ -3,7 +3,7 @@ import sqlite3
 import random
 from werkzeug.security import generate_password_hash, check_password_hash
 from ai_engine import classify_complaint, urgency_score, route_department
-
+from twilio.twiml.voice_response import VoiceResponse
 app = Flask(__name__)
 app.secret_key = "janvaani_secret_key"
 
@@ -191,3 +191,57 @@ def track():
 
 if __name__ == "__main__":
     app.run(debug=True)
+@app.route("/voice-call", methods=["POST"])
+def voice_call():
+    response = VoiceResponse()
+
+    # Ask user to speak complaint
+    response.say("Welcome to JanVaani. Please describe your complaint after the beep.")
+
+    response.record(
+        max_length=30,
+        action="/process-recording",
+        method="POST"
+    )
+
+    return str(response)
+@app.route("/process-recording", methods=["POST"])
+def process_recording():
+    from twilio.twiml.voice_response import VoiceResponse
+    import requests
+
+    recording_url = request.form.get("RecordingUrl")
+
+    # Download audio file
+    audio_response = requests.get(recording_url + ".wav")
+    with open("temp.wav", "wb") as f:
+        f.write(audio_response.content)
+
+    # For hackathon demo, simulate speech-to-text
+    # (Full speech recognition can be added later)
+    text = "Road is broken and urgent repair needed"
+
+    category, confidence = classify_complaint(text)
+    urgency = urgency_score(text)
+    department = route_department(category)
+
+    tracking_id = "JV" + str(random.randint(1000, 9999))
+
+    conn = sqlite3.connect("database.db")
+    c = conn.cursor()
+
+    c.execute("""
+    INSERT INTO complaints 
+    (tracking_id, complaint, category, urgency, department, status, confidence)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    """,
+    (tracking_id, text, category, urgency, department, "Pending", confidence))
+
+    conn.commit()
+    conn.close()
+
+    response = VoiceResponse()
+    response.say(f"Your complaint has been registered. Your tracking ID is {tracking_id}")
+    response.say("Thank you for using JanVaani.")
+
+    return str(response)
