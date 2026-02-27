@@ -19,16 +19,17 @@ def init_db():
     conn = sqlite3.connect("database.db")
     c = conn.cursor()
     c.execute('''
-        CREATE TABLE IF NOT EXISTS complaints (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            tracking_id TEXT,
-            text TEXT,
-            category TEXT,
-            urgency TEXT,
-            department TEXT,
-            status TEXT
-        )
-    ''')
+     CREATE TABLE IF NOT EXISTS complaints (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       tracking_id TEXT,
+       complaint TEXT,
+       category TEXT,
+       urgency TEXT,
+       department TEXT,
+       status TEXT,
+     confidence REAL
+     )
+      ''')
     conn.commit()
     conn.close()
 
@@ -63,7 +64,7 @@ def index():
     if request.method == "POST":
         text = request.form["complaint"]
 
-        category = classify_complaint(text)
+        category, confidence = classify_complaint(text)
         urgency = urgency_score(text)
         department = route_department(category)
         tracking_id = generate_tracking_id()
@@ -73,9 +74,9 @@ def index():
         c = conn.cursor()
         c.execute("""
             INSERT INTO complaints 
-            (tracking_id, text, category, urgency, department, status)
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, (tracking_id, text, category, urgency, department, status))
+            (tracking_id,complaint, category, urgency, department, status, confidence)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (tracking_id, text, category, urgency, department, status, confidence))
         conn.commit()
         conn.close()
 
@@ -91,25 +92,73 @@ def admin():
 
     conn = sqlite3.connect("database.db")
     c = conn.cursor()
+
+    # All complaints
     c.execute("SELECT * FROM complaints")
     data = c.fetchall()
 
-    # Count by Category
+    # Category analytics
     c.execute("SELECT category, COUNT(*) FROM complaints GROUP BY category")
     category_data = c.fetchall()
 
-    # Count by Status
+    # Status analytics
     c.execute("SELECT status, COUNT(*) FROM complaints GROUP BY status")
     status_data = c.fetchall()
 
+    # Transparency Counters
+    c.execute("SELECT COUNT(*) FROM complaints")
+    total_count = c.fetchone()[0]
+
+    c.execute("SELECT COUNT(*) FROM complaints WHERE status='Pending'")
+    pending_count = c.fetchone()[0]
+
+    c.execute("SELECT COUNT(*) FROM complaints WHERE status='In Progress'")
+    progress_count = c.fetchone()[0]
+
+    c.execute("SELECT COUNT(*) FROM complaints WHERE status='Resolved'")
+    resolved_count = c.fetchone()[0]
+
+    c.execute("SELECT COUNT(*) FROM complaints WHERE urgency='High'")
+    high_urgency_count = c.fetchone()[0]
+
     conn.close()
 
-    return render_template("admin.html",
-                           data=data,
-                           category_data=category_data,
-                           status_data=status_data)
+    return render_template(
+        "admin.html",
+        data=data,
+        category_data=category_data,
+        status_data=status_data,
+        total_count=total_count,
+        pending_count=pending_count,
+        progress_count=progress_count,
+        resolved_count=resolved_count,
+        high_urgency_count=high_urgency_count
+    )
+@app.route("/public-dashboard")
+def public_dashboard():
+    conn = sqlite3.connect("database.db")
+    c = conn.cursor()
 
+    c.execute("SELECT COUNT(*) FROM complaints")
+    total = c.fetchone()[0]
 
+    c.execute("SELECT COUNT(*) FROM complaints WHERE status='Resolved'")
+    resolved = c.fetchone()[0]
+
+    c.execute("SELECT COUNT(*) FROM complaints WHERE urgency='High'")
+    high_urgency = c.fetchone()[0]
+
+    resolution_rate = round((resolved / total) * 100, 2) if total > 0 else 0
+
+    conn.close()
+
+    return render_template(
+        "public.html",
+        total=total,
+        resolved=resolved,
+        high_urgency=high_urgency,
+        resolution_rate=resolution_rate
+    )
 @app.route("/update_status/<tracking_id>", methods=["POST"])
 def update_status(tracking_id):
     if not session.get("admin"):

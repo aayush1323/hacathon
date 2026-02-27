@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>JanVaani - Civic Intelligence Platform</title>
+    <title>JanVaani - AI Civic Monitoring</title>
     <style>
         body {
-            font-family: Arial, sans-serif;
+            font-family: Arial;
             background: #f4f6f9;
             margin: 0;
         }
@@ -38,10 +38,19 @@
             border: none;
             cursor: pointer;
             border-radius: 5px;
+            margin-top: 5px;
         }
 
         button:hover {
             background: #16307a;
+        }
+
+        .voice-btn {
+            background: #16a34a;
+        }
+
+        .voice-btn:hover {
+            background: #15803d;
         }
 
         .links {
@@ -58,24 +67,55 @@
 </head>
 <body>
 
-    <div class="navbar">
-        JanVaani – AI Civic Monitoring System
+<div class="navbar">
+    JanVaani – AI Civic Monitoring System
+</div>
+
+<div class="container">
+    <h2>Submit Your Complaint</h2>
+
+    <button type="button" class="voice-btn" onclick="startVoice()">🎤 Speak Complaint</button>
+
+    <form method="POST">
+        <textarea id="complaintBox" name="complaint" rows="5"
+                  placeholder="Describe your issue..." required></textarea>
+        <br><br>
+        <button type="submit">Submit Complaint</button>
+    </form>
+
+    <div class="links">
+        <a href="/track">Track Complaint</a>
+        <a href="/login">Admin Login</a>
     </div>
+</div>
 
-    <div class="container">
-        <h2>Submit Your Complaint</h2>
+<script>
+function startVoice() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-        <form method="POST">
-            <textarea name="complaint" rows="5" placeholder="Describe your issue..." required></textarea>
-            <br><br>
-            <button type="submit">Submit Complaint</button>
-        </form>
+    if (!SpeechRecognition) {
+        alert("Speech Recognition not supported in this browser. Use Google Chrome.");
+        return;
+    }
 
-        <div class="links">
-            <a href="/track">Track Complaint</a>
-            <a href="/login">Admin Login</a>
-        </div>
-    </div>
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.start();
+
+    recognition.onresult = function(event) {
+        const speechText = event.results[0][0].transcript;
+        document.getElementById("complaintBox").value = speechText;
+    };
+
+    recognition.onerror = function(event) {
+        console.log(event);
+        alert("Voice recognition error: " + event.error);
+    };
+}
+</script>
 
 </body>
 </html>
