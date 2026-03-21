@@ -59,6 +59,10 @@
             border-radius: 10px;
             box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
         }
+
+        .heatmap {
+            margin-top: 40px;
+        }
     </style>
 </head>
 <body>
@@ -69,66 +73,79 @@
     </div>
 
     <div class="container">
-    <h3>System Overview</h3>
 
-<div style="display:flex; gap:20px; margin-bottom:30px;">
+        <h3>System Overview</h3>
 
-    <div style="flex:1; background:white; padding:20px; border-radius:8px; box-shadow:0px 3px 10px rgba(0,0,0,0.1);">
-        <h4>Total Complaints</h4>
-        <h2>{{ total_count }}</h2>
-    </div>
+        <div style="display:flex; gap:20px; margin-bottom:30px;">
 
-    <div style="flex:1; background:#fef3c7; padding:20px; border-radius:8px;">
-        <h4>Pending</h4>
-        <h2>{{ pending_count }}</h2>
-    </div>
+            <div style="flex:1; background:white; padding:20px; border-radius:8px;">
+                <h4>Total Complaints</h4>
+                <h2>{{ total_count }}</h2>
+            </div>
 
-    <div style="flex:1; background:#dbeafe; padding:20px; border-radius:8px;">
-        <h4>In Progress</h4>
-        <h2>{{ progress_count }}</h2>
-    </div>
+            <div style="flex:1; background:#fef3c7; padding:20px;">
+                <h4>Pending</h4>
+                <h2>{{ pending_count }}</h2>
+            </div>
 
-    <div style="flex:1; background:#dcfce7; padding:20px; border-radius:8px;">
-        <h4>Resolved</h4>
-        <h2>{{ resolved_count }}</h2>
-    </div>
+            <div style="flex:1; background:#dbeafe; padding:20px;">
+                <h4>In Progress</h4>
+                <h2>{{ progress_count }}</h2>
+            </div>
 
-    <div style="flex:1; background:#fee2e2; padding:20px; border-radius:8px;">
-        <h4>High Urgency</h4>
-        <h2>{{ high_urgency_count }}</h2>
-    </div>
+            <div style="flex:1; background:#dcfce7; padding:20px;">
+                <h4>Resolved</h4>
+                <h2>{{ resolved_count }}</h2>
+            </div>
 
-</div>
+            <div style="flex:1; background:#fee2e2; padding:20px;">
+                <h4>High Urgency</h4>
+                <h2>{{ high_urgency_count }}</h2>
+            </div>
+
+        </div>
+
+        <!-- Charts -->
         <div class="charts">
             <canvas id="categoryChart" width="400" height="300"></canvas>
             <canvas id="statusChart" width="400" height="300"></canvas>
         </div>
 
+        <!-- 🔥 HEATMAP SECTION -->
+        <div class="heatmap">
+            <h2>🗺️ Civic Heatmap (Complaint Density)</h2>
+            <canvas id="heatmapChart" width="600" height="300"></canvas>
+            <h4 style="color:red;">🚨 High Complaint Density Areas Need Attention</h4>
+        </div>
+
+        <!-- Complaints Table -->
         <h3>All Complaints</h3>
 
         <table>
-    <tr>
-         <th>Tracking ID</th>
-         <th>Complaint</th>
-         <th>Category</th>
-         <th>Urgency</th>
-         <th>Department</th>
-         <th>Status</th>
-         <th>Confidence (%)</th>   <!-- NEW -->
-        <th>Update</th>
-     </tr>
+            <tr>
+                <th>Tracking ID</th>
+                <th>Complaint</th>
+                <th>Category</th>
+                <th>Urgency</th>
+                <th>Department</th>
+                <th>Location</th>
+                <th>Status</th>
+                <th>Confidence (%)</th>
+                <th>Update</th>
+            </tr>
 
             {% for row in data %}
-         <tr>
-         <td>{{ row[1] }}</td>
-         <td>{{ row[2] }}</td>
-         <td>{{ row[3] }}</td>
-         <td>{{ row[4] }}</td>
-         <td>{{ row[5] }}</td>
-         <td>{{ row[6] }}</td>
-         <td>{{ row[7] }}%</td>   <!-- NEW -->
-         <td>
-        <form action="/update_status/{{ row[1] }}" method="POST">
+            <tr>
+                <td>{{ row[1] }}</td>
+                <td>{{ row[2] }}</td>
+                <td>{{ row[3] }}</td>
+                <td>{{ row[4] }}</td>
+                <td>{{ row[5] }}</td>
+                <td>{{ row[6] }}</td>
+                <td>{{ row[7] }}</td>
+                <td>{{ row[8] }}%</td>
+                <td>
+                    <!-- ✅ FIXED FORM (no duplicate) -->
                     <form action="/update_status/{{ row[1] }}" method="POST">
                         <select name="status">
                             <option>Pending</option>
@@ -145,14 +162,10 @@
     </div>
 
     <script>
-        const categoryData = {{ category_data | tojson | safe }};
-        const statusData = {{ status_data | tojson | safe }};
-
+        // CATEGORY CHART
+        const categoryData = {{ category_data | tojson }};
         const categoryLabels = categoryData.map(item => item[0]);
         const categoryCounts = categoryData.map(item => item[1]);
-
-        const statusLabels = statusData.map(item => item[0]);
-        const statusCounts = statusData.map(item => item[1]);
 
         new Chart(document.getElementById('categoryChart'), {
             type: 'pie',
@@ -164,12 +177,33 @@
             }
         });
 
+        // STATUS CHART
+        const statusData = {{ status_data | tojson }};
+        const statusLabels = statusData.map(item => item[0]);
+        const statusCounts = statusData.map(item => item[1]);
+
         new Chart(document.getElementById('statusChart'), {
             type: 'bar',
             data: {
                 labels: statusLabels,
                 datasets: [{
                     data: statusCounts
+                }]
+            }
+        });
+
+        // 🔥 HEATMAP CHART
+        const heatmapData = {{ heatmap_data | tojson }};
+        const heatLabels = heatmapData.map(item => item[0]);
+        const heatValues = heatmapData.map(item => item[1]);
+
+        new Chart(document.getElementById('heatmapChart'), {
+            type: 'bar',
+            data: {
+                labels: heatLabels,
+                datasets: [{
+                    label: 'Complaints per Location',
+                    data: heatValues
                 }]
             }
         });
